@@ -56,7 +56,13 @@ def start_server(gguf_path, port, extra_args=None, ctx=16384, draft_gguf=None,
         raise FileNotFoundError(gguf_path)
 
     logf = open(LOG_DIR / f"llama_{port}.log", "w")
-    cmd = ["llama-server", "-m", gguf_path, "--host", "127.0.0.1",
+    # LLAMA_SERVER_BIN overrides the binary for one-off arms that need a
+    # non-stock build -- e.g. PrismML's fork for Ternary-Bonsai-2, which stock
+    # llama-server rejects (unknown PQ2_0/PTQ1_0 quant types, no Hadamard
+    # activation runtime). Unset, this is unchanged: the brew `llama-server`
+    # every other arm in this file uses.
+    server_bin = os.environ.get("LLAMA_SERVER_BIN", "llama-server")
+    cmd = [server_bin, "-m", gguf_path, "--host", "127.0.0.1",
            "--port", str(port), "-c", str(ctx), "-ngl", str(n_gpu_layers),
            "--no-webui"]
     if draft_gguf:

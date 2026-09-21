@@ -204,6 +204,45 @@ from what your llama.cpp build expects. `Ternary-Bonsai-27B-Q2_0.gguf` fails thi
 on upstream llama.cpp despite `Q2_0` appearing in `llama-quantize --help`. A quant name
 being listed does not mean an arbitrary file claiming that name will load.
 
+### Round 4 addendum: Ternary-Bonsai-2 needs a second binary
+
+`Ternary-Bonsai-2-27B` (§21 in the README) goes one step past the last paragraph:
+its `PQ2_0`/`PTQ1_0` quant types don't merely differ in block layout from what
+upstream `llama.cpp` expects, they have no ID in it at all (`invalid ggml type
+142. should be in [0, 43)`), and the Hadamard-rotated activations have no mainline
+Metal kernel. Loading it needs PrismML's prebuilt fork, kept outside this repo's
+brew install so it can't shadow the binary every other arm depends on:
+
+```bash
+export LLAMA_SERVER_BIN=~/llama.cpp-prismml/bin/llama-server
+python3 harness/bench_llamacpp.py ternary-bonsai-2-27b
+```
+
+`harness/llama_server.py`'s `start_server()` reads `LLAMA_SERVER_BIN` (default
+`llama-server`, i.e. whatever brew put on `PATH`) so this is opt-in per invocation
+and every other `MODELS` entry in `bench_llamacpp.py` is unaffected. `stop_server`/
+`_kill_all` track the process by pid (`os.killpg(os.getpgid(p.pid), ...)`), so they
+need no change to work with a different binary path.
+
+For a one-shot check against the fork *outside* the harness (verifying the download,
+probing decode speed), use `llama-completion`, not `llama-cli`: in this fork build
+`llama-cli` is the interactive chat REPL, and with no TTY on stdin it doesn't hang on
+load, it hangs *after* loading, spinning at ~100% CPU on empty turns. Redirect stdin
+from `/dev/null` and use `-no-cnv` either way:
+
+```bash
+~/llama.cpp-prismml/bin/llama-completion -m ~/models/gguf/Ternary-Bonsai-2-27B-PQ2_0.gguf \
+  -p "hi" -n 16 --no-warmup -ngl 99 -fa on -no-cnv </dev/null
+```
+
+The stock brew binary's rejection (useful to confirm the fork is actually doing
+something, not just picking a different default) does *not* need `-no-cnv` -- it
+fails at model load, before any REPL logic runs:
+
+```bash
+/opt/homebrew/bin/llama-cli -m ~/models/gguf/Ternary-Bonsai-2-27B-PQ2_0.gguf -p hi -n 1 --no-warmup
+```
+
 ### Round 5: structured handoff (multi-turn agent loop)
 
 ```bash

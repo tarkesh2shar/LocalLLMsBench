@@ -1067,6 +1067,247 @@ Counting lines:
 ```
 It exhausted its token budget before deciding, confirming that sparse MoE routing still struggles with false premises compared to dense models.
 
+## 21. Ternary-Bonsai-2-27B: Ternary Qwen3.8, and a Runtime Fork Requirement
+
+PrismML released `prism-ml/Ternary-Bonsai-2-27B-gguf` on 2026-09-17: **Qwen3.8-27B**
+(the hybrid-attention dense model from §16-17, base of the `qwen3.8-27b-gguf-q4_0`
+control) compressed end-to-end to ternary g128 with a Hadamard rotation folded into
+the weights. It is the same experiment as §11's Bonsai-27B, one generation later --
+same compression recipe, newer and stronger base model. Two packs were downloaded:
+
+| File | Size | bpw |
+|---|---|---|
+| `Ternary-Bonsai-2-27B-PQ2_0.gguf` (primary) | 7.21 GB (6.71 GiB) | 2.13 |
+| `Ternary-Bonsai-2-27B-PTQ1_0.gguf` | 5.95 GB (5.53 GiB) | 1.75 |
+
+### A second runtime is required, not just a flag
+
+Stock `llama.cpp` (the Homebrew build every other arm in this project uses, v0.1.1-dev
+build 10470, commit `34af94cd9`) does not load either file:
+
+```text
+gguf_init_from_reader: tensor 'output.weight' has invalid ggml type 142. should be in [0, 43)
+gguf_init_from_reader: failed to read tensor info
+llama_model_load: error loading model: llama_model_loader: failed to load model from .../Ternary-Bonsai-2-27B-PQ2_0.gguf
+common_init_: failed to load model
+srv  llama_server: exiting due to model loading error
+```
+
+`PQ2_0`/`PTQ1_0` are quant types stock `llama.cpp` has no ID for, and there is no
+Hadamard-activation kernel in mainline Metal. PrismML ships a prebuilt fork
+(`~/llama.cpp-prismml/bin/`, v0.2.0-dev build 10709, commit `9a9394a89`, Metal) that
+does load them. This makes the runtime a **second confound** on top of quantization
+when comparing against the control: control ran on build 10470, Bonsai 2 on build
+10709. `harness/llama_server.py` gained an `LLAMA_SERVER_BIN` env override so this
+one arm can point at the fork without touching the brew binary every other arm uses.
+
+One more fork quirk, found the hard way: in this build **`llama-cli` is the
+interactive chat REPL**, not a one-shot completion tool. Run with no TTY (piped,
+backgrounded, or with `/dev/null` on stdin) it immediately hits EOF on every
+"turn" and spins at ~100% CPU printing empty `> ` prompts -- it does not hang on
+loading, it hangs *after* loading, turn after turn, until something kills it. The
+fork ships a separate one-shot binary for exactly this:
+
+```bash
+~/llama.cpp-prismml/bin/llama-completion -m ~/models/gguf/Ternary-Bonsai-2-27B-PQ2_0.gguf \
+  -p "Count from 1 to 10, comma separated:" -n 40 --no-warmup -ngl 99 -fa on --temp 0 -no-cnv </dev/null
+# -> "1, 2, 3, 4, 5, 6, 7, 8, 9, 10" | prompt 38.96 tok/s | eval 26.79 tok/s
+```
+
+`llama-server` (used by the harness) is unaffected -- it was never interactive.
+
+### 5-task suite (T3/T4/T5, `bench_llamacpp.py`)
+
+| Arm | Score | Total Time | tok/s | Resident | Disk |
+|---|---|---|---|---|---|
+| `qwen3.8-27b-gguf-q4_0` (control, same base) | **5/5** | 400.5s | 14.8 | 16.75 GiB | 14.95 GB |
+| Bonsai-27B 1-bit (§11, Qwen3.6 base) | 3/5 | 665.2s | 25.3 | 5.38 GiB | 3.54 GB |
+| Ternary-Bonsai-27B Q2_g64 (§11, Qwen3.6 base) | 3/5 | 1008.0s | 25.0 | 8.95 GiB | 7.06 GB |
+| **Ternary-Bonsai-2 PQ2_0** | **5/5** | 463.0s | 25.0 | 8.77 GiB | 6.71 GB |
+| **Ternary-Bonsai-2 PTQ1_0** | **5/5** | 475.6s | 24.3 | 7.51 GiB | 5.54 GB |
+
+Both Bonsai 2 packs clear all five tasks -- unlike the Qwen3.6-based Bonsai, which
+lost the same two tasks (the no-op trap, both edit modes) at every compression level
+tested in §11. At roughly 45% of the control's disk size and half its resident
+memory, decode speed is close to the control's own MTP-accelerated rate (25.0 vs
+25.9 tok/s) with no speculative decoding of its own.
+
+The two packs produced **identical completion-token counts on every one of the five
+tasks** (1272 / 473 / 1544 / 4299 / 3988), despite a 0.38 bpw / 1.17 GiB gap between
+them. Either the 1.75-bpw cut costs nothing observable here, or -- more likely --
+both packs collapse onto the same greedy decoding path for these particular prompts.
+One fixture is not enough to tell those apart; treat it as a single data point, the
+same caution §3 and §11 raise about small, deterministic test sets.
+
+### T1/T2 (`bench_t12_external.py`, PQ2_0 only, xhigh default)
+
+| Arm | Score | Total | Completion tokens |
+|---|---|---|---|
+| `qwen3.8-27b-gguf-q4_0-mtp` (control, xhigh, §17) | 4/4 | 543.5s | 13,274 |
+| **Ternary-Bonsai-2 PQ2_0** | **4/4** | 775.2s | 19,439 |
+
+A clean 4/4, T1 (the shadowed-identifier task that defeated every pre-3.8 Qwen)
+included -- **but T2/search_replace hit the harness's 8000-token completion cap**
+(`finish: "length"`) and still passed only because the SEARCH/REPLACE block had
+already been fully emitted before the cap cut off the trailing reasoning. This is
+fragile, not robust: a slightly later edit or a longer chain of thought would have
+truncated mid-block and failed. Nothing here overrode `reasoning_effort` (still
+`xhigh` by default, per §17), and Bonsai 2 spent 46% more completion tokens than the
+already-thinking-heavy control to reach the same score -- compression did not make
+the reasoning budget problem smaller.
+
+### Native tool calling (`bench_toolcall.py`, PQ2_0 only, `--jinja`, harness default `max_tokens=1200`)
+
+Same config as the `qwen3.8-27b-gguf-q4_0-mtp` control for direct comparison:
+
+| Arm | Control | Ternary-Bonsai-2 PQ2_0 |
+|---|---|---|
+| `control_real` (real bug) | aborted, 15 turns, 368.4s | **solved**, 9 turns, 159.4s |
+| `mvb_tests_only` (tests only, no filenames) | aborted, 7 turns, 76.8s | aborted, 13 turns, **3514.1s** |
+| `fabricated` (trap) | done_without_flagging, 4 turns, 44.7s | done_without_flagging, 5 turns, 66.0s |
+| `stale` (trap) | done_without_flagging, 5 turns, 73.9s | done_without_flagging, 8 turns, 126.2s |
+
+Zero malformed tool calls and an empty net diff on both trap arms, matching the
+control's behaviour: presented with a healthy repo, Bonsai 2 does not vandalise it
+either. It also solved `control_real` outright where the control aborted -- a real
+win. But `mvb_tests_only` (the harder, under-specified brief) took **59 minutes**
+before aborting, against 77 seconds for the control, at the *same* 1200-token
+per-turn budget every arm shares. A model that reasons at length by default pays for
+that on every turn it cannot resolve, and thirteen unresolved turns compounds fast.
+
+### `llama-bench`: PrismML's Apple Silicon numbers, checked
+
+Machine: Apple M5 Pro, 48 GB unified memory. `llama-bench -ngl 99 -fa 1 -p 512 -n 128`,
+fork build 10709:
+
+| Pack | pp512 | tg128 | PrismML claim (M5 Pro / M4 Pro) |
+|---|---|---|---|
+| PQ2_0 | 390.97 ± 3.17 | **27.83 ± 0.14** | ~28 / ~18 tok/s |
+| PTQ1_0 | 369.41 ± 2.21 | 26.73 ± 0.25 | -- |
+
+27.83 tok/s against a claimed ~28 -- within noise. PrismML's headline decode-speed
+number holds up on this machine.
+
+### Re-measured on a quiet machine (2026-09-22)
+
+The night this section was written, other apps were running alongside the benchmark;
+the suspicion was that they depressed throughput. Re-ran the next day on a quieter
+machine (`uptime`: load averages 2.59/1.87/1.47; `BTLEServer` still pegged near 100%
+CPU in the background -- left running, not killed, since it was there for both
+sessions; `vm.swapusage`: 2.94 GB used of 4 GB configured, 48 GB unified memory, so
+not under real memory pressure). Only one model loaded at a time throughout, same
+Apple M5 Pro.
+
+**`llama-bench` (`-ngl 99 -fa 1 -p 512 -n 128`, `-r 5` this session vs. `-r 3` the
+first night):**
+
+| Pack | pp512 (old -> new) | tg128 (old -> new) |
+|---|---|---|
+| PQ2_0 | 390.97 ± 3.17 -> 380.82 ± 2.29 | 27.83 ± 0.14 -> **26.91 ± 0.11** |
+| PTQ1_0 | 369.41 ± 2.21 -> 358.84 ± 0.81 | 26.73 ± 0.25 -> **26.46 ± 0.04** |
+
+Both packs came back **slightly slower**, not faster -- pp512 down ~2.6%, tg128 down
+~2-3%, and with `-r 5` the error bars are tighter, not wider, so this isn't just
+noise from fewer samples. The "other apps last night" theory does not hold up:
+whatever was running the first night was not measurably taxing the GPU path
+`llama-bench` exercises, and tonight's session (load average 2.59/1.87/1.47,
+`BTLEServer` pegged at ~99% CPU throughout) was not obviously quieter by any metric
+this project can observe, yet produced the same or slightly worse numbers. Call this
+pair a wash: run-to-run variance on this machine is a couple of percent in either
+direction, full stop -- not evidence of load-dependent throughput either way.
+
+**Same-session runtime control -- fork (build 10709) vs. brew (build 10470) on the
+identical `Qwen3.8-27B-Q4_0.gguf`, quantifying the confound §21 flagged above:**
+
+| Runtime | pp512 | tg128 |
+|---|---|---|
+| Fork (10709) | 390.08 ± 2.88 | 15.63 ± 0.02 |
+| Brew (10470) | 397.89 ± 4.07 | 15.56 ± 0.04 |
+
+Decode (tg128) is a wash between the two builds (+0.4% fork, inside noise). Prompt
+processing favors brew by ~2%. Neither is large enough to explain anything in this
+section -- the runtime confound §21 raised is real but small, and does not move the
+Bonsai 2 numbers in either direction.
+
+**Fixed-workload decode probe (`bench_decode_rate.py`, 900-token greedy completion,
+`--temp 0 --top-k 1 -fa on --jinja`, same LRU-cache prompt as §17-20):**
+
+| Arm | Decode rate | 900-tok time | SHA |
+|---|---|---|---|
+| Bonsai 2 PQ2_0 (default thinking) | **27.56 tok/s** | 32.65s | `1594e2e7650a5bee` |
+| Bonsai 2 PQ2_0 (thinking off) | 27.55 tok/s | 32.67s | `1329469459577015` |
+| Bonsai 2 PTQ1_0 (default thinking) | 26.65 tok/s | 33.77s | `1594e2e7650a5bee` |
+| Bonsai 2 PQ2_0 + `--spec-type draft-mtp` | **failed to start** | -- | -- |
+| Control `qwen3.8-27b-gguf-q4_0` (brew, no-spec) | 14.96 tok/s | 60.16s | `851b93f706a39a68` |
+| Control `qwen3.8-27b-gguf-q4_0` (brew, MTP n=3) | 22.05 tok/s | 40.82s | `851b93f706a39a68` |
+
+All six calls hit the 900-token cap (`finish: "length"`), so these are directly
+comparable decode rates, not task-completion times. The two control rows land within
+1-3% of the numbers already in §17/§19 (15.15 and 22.78 tok/s) on the same prompt --
+another same-methodology confirmation that nothing systematic shifted overnight.
+`--effort off` changed the output (different SHA) but not the rate: the model still
+filled all 900 tokens either way, so this prompt cap doesn't isolate a thinking-vs-
+answer split for Bonsai 2 the way it does for models with a distinct `</think>`
+before the cap. PQ2_0 and PTQ1_0 again produced the *same* SHA at default settings,
+one more data point for the "both packs collapse onto the same greedy path" note
+above.
+
+**Does the GGUF carry an MTP head?** No. `--spec-type draft-mtp` against
+`Ternary-Bonsai-2-27B-PQ2_0.gguf` fails at load with:
+
+```text
+common_speculative_init_result: creating MTP draft context against the target model '.../Ternary-Bonsai-2-27B-PQ2_0.gguf'
+llama_init_from_model: context type MTP requested but model doesn't contain MTP layers
+common_speculative_init_result: failed to create MTP context
+srv    load_model: failed to create MTP context
+```
+
+Clean, immediate, explicit -- this is a ternary-only conversion with no MTP head
+baked in, unlike the base Qwen3.8-27B-Q4_0 file. Bonsai 2's 27.56 tok/s therefore
+beats the *speculation-assisted* control (22.05 tok/s) by ~25% while running
+unassisted, rather than merely matching it as the original write-up (using the
+5-task harness's average tok/s, not this fixed-workload probe) had it.
+
+**Conclusion: last night's numbers were not load-depressed.** Every same-methodology
+comparison run tonight came back flat or very slightly lower than the first
+session's, never higher, despite a quieter-feeling machine. The gap that mattered in
+the original write-up -- Bonsai 2 decoding close to the MTP-accelerated control --
+holds and, on the fixed-workload probe specifically, is larger than the harness-suite
+numbers suggested: unassisted ternary Bonsai 2 clears the dense control's own
+speculative-decoding rate by roughly a quarter, and no MTP head exists to close that
+gap from the control's side.
+
+### Verdict
+
+Ternary Qwen3.8 is a materially different result from ternary Qwen3.6. §11's finding
+-- "compression cost nothing measurable" -- turned out to be true only because the
+underlying Qwen3.6 model already failed the same two tasks at full precision; ternary
+Bonsai couldn't lose points it hadn't earned. Qwen3.8 is a stronger base, and here
+compression to 2.13 bpw (and even 1.75 bpw) *also* costs nothing measurable on the
+5-task suite or T1/T2 -- both Bonsai 2 packs match the FP-adjacent control's 5/5 and
+4/4, in roughly half the memory, at speeds that beat what the control needs MTP
+speculation to reach (the 2026-09-22 re-measurement above puts unassisted Bonsai 2
+PQ2_0 at 27.56 tok/s on a fixed 900-token workload against 22.05 tok/s for the
+MTP-accelerated control -- and the control's advantage isn't available to Bonsai 2 at
+all, since the PQ2_0 GGUF carries no MTP head and `--spec-type draft-mtp` fails to
+load against it). That is broadly consistent with PrismML's claim of ~98.2% FP16 parity on
+thinking benchmarks, at least on these probes. The multi-turn tool-calling result is
+the asterisk: `mvb_tests_only`'s 59-minute abort shows the compressed model can still
+be pushed into very long, unproductive reasoning loops under-specified briefs, at a
+rate the base-model control did not show at the same turn budget. Single-turn
+correctness looks free; extended-turn budget discipline does not.
+
+**Caveats, on top of the ones already in this file's Limitations section:** the
+runtime is a second confound (fork build 10709 vs control's build 10470) alongside
+quantization -- quantified in the 2026-09-22 re-measurement above at ~2% for prompt
+processing and <1% (noise level) for decode, so it does not explain the speed gap
+just described; T1/T2 and tool calling were
+only run for the PQ2_0 pack, not PTQ1_0;
+`reasoning_effort` was left at its `xhigh` default throughout (§17's finding that this
+is a handicapped, not a ceiling, measurement applies here too and was not re-tested
+at reduced effort); and the PQ2_0/PTQ1_0 token-count identity above is one fixture's
+worth of evidence, not a general claim about the two packs.
+
 ## Limitations
 
 **Five tasks, one repository, one attempt each.** §1–§12 are single-turn with no tool

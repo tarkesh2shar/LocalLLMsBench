@@ -1,5 +1,5 @@
 {
-  "started": "2026-08-15 11:47:37",
+  "started": "2026-09-22 00:36:02",
   "mlx_reference": {
     "model": "Qwen3.6-27B-4bit (MLX)",
     "score": "3/5",
@@ -838,7 +838,253 @@
       "score": "5/5",
       "total_s": 228.9,
       "tok_per_s": 25.9
+    },
+    {
+      "label": "ternary-bonsai-2-27b-pq2_0",
+      "gguf": "/Users/tusharpant/models/gguf/Ternary-Bonsai-2-27B-PQ2_0.gguf",
+      "size_gb": 6.71,
+      "runs": [
+        {
+          "task": "T3_runtime_bug",
+          "arm": "whole_file",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "tsc_errors_after": 2,
+            "vitest_tail": "\n RUN  v1.6.1 /Users/tusharpant/Desktop/local-model-bench/fixture\n\n \u2713 src/utils/weatherUtils.test.ts  (10 tests) 2ms\n\n Test Files  1 passed (1)\n      Tests  10 passed (10)\n   Start at  21:51:34\n   Duration  432ms (transform 19ms, setup 42ms, collect 11ms, tests 2ms, environment 240ms, prepare 48ms)\n\n"
+          },
+          "declined_explicitly": false,
+          "completion_tokens": 1272,
+          "elapsed_s": 52.94,
+          "finish": "stop",
+          "lines_changed": 2,
+          "anchor_match": null,
+          "reasoning_chars": 339,
+          "output_head": "```ts\n// import { WeatherData } from '../types';\n\nexport const getWeatherIcon = (code: number): string => {\n  // Weather code mapping based on Open-Meteo API\n  switch (code) {\n    case 0: return '\u2600\ufe0f'; // Clear sky\n    case 1: return '\ud83c\udf24\ufe0f'; // Mainly clear\n    case 2: return '\u26c5'; // Partly cloudy\n    case 3: return '\u2601\ufe0f'; // Overcast\n    case 45: return '\ud83c\udf2b\ufe0f'; // Fog\n    case 48: return '\ud83c\udf2b\ufe0f'; // Depositing rime fog\n    case 51: return '\ud83c\udf26\ufe0f'; // Light drizzle\n    case 53: return '\ud83c\udf26\ufe0f'; // Drizzle\n    case 55: return '\ud83c\udf26\ufe0f'; // Dense drizzle\n    case 56: return '\ud83c\udf27\ufe0f'; // Light freezing drizzle\n    case 57: return '\ud83c\udf27\ufe0f'; // Freezing drizzle\n    case 61: return '\ud83c\udf26\ufe0f'; // Slight rain\n    case 63: return '\ud83c\udf27\ufe0f'; // Rain\n    case 65: return '\ud83c\udf27\ufe0f'; // Heavy rain\n    case 66: return '\ud83c\udf27\ufe0f'; // Light freezing rain\n    case 67: return '\ud83c\udf27\ufe0f'; // Freezing rain\n    case 71: return '\ud83c\udf28\ufe0f'; // Slight snow fall\n    case 73",
+          "output_tail": "lsius' ? 'C' : 'F'}`;\n};\n\nexport const formatDate = (dateString: string): string => {\n  const date = new Date(dateString);\n  return date.toLocaleDateString('en-US', { \n    weekday: 'short', \n    month: 'short', \n    day: 'numeric' \n  });\n};\n\nexport const formatTime = (timeString: string): string => {\n  const date = new Date(timeString);\n  return date.toLocaleTimeString('en-US', { \n    hour: 'numeric',\n    hour12: true \n  });\n};\n\nexport const getDayName = (dateString: string): string => {\n  const date = new Date(dateString);\n  return date.toLocaleDateString('en-US', { weekday: 'long' });\n};\n```",
+          "output_chars": 3593
+        },
+        {
+          "task": "T3_runtime_bug",
+          "arm": "search_replace",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "tsc_errors_after": 2,
+            "vitest_tail": "\n RUN  v1.6.1 /Users/tusharpant/Desktop/local-model-bench/fixture\n\n \u2713 src/utils/weatherUtils.test.ts  (10 tests) 1ms\n\n Test Files  1 passed (1)\n      Tests  10 passed (10)\n   Start at  21:51:55\n   Duration  299ms (transform 19ms, setup 23ms, collect 11ms, tests 1ms, environment 143ms, prepare 35ms)\n\n"
+          },
+          "declined_explicitly": false,
+          "completion_tokens": 473,
+          "elapsed_s": 19.15,
+          "finish": "stop",
+          "lines_changed": 2,
+          "anchor_match": "exact",
+          "reasoning_chars": 1343,
+          "output_head": "<<<<<<< SEARCH\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 30;\n  }\n=======\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 32;\n  }\n>>>>>>> REPLACE",
+          "output_tail": "<<<<<<< SEARCH\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 30;\n  }\n=======\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 32;\n  }\n>>>>>>> REPLACE",
+          "output_chars": 178
+        },
+        {
+          "task": "T4_implement_spec",
+          "arm": "whole_file",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "tsc_errors_after": 2,
+            "vitest_tail": "\n RUN  v1.6.1 /Users/tusharpant/Desktop/local-model-bench/fixture\n\n \u2713 src/utils/windDirection.test.ts  (4 tests) 1ms\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Start at  21:52:54\n   Duration  280ms (transform 15ms, setup 22ms, collect 7ms, tests 1ms, environment 131ms, prepare 29ms)\n\n"
+          },
+          "declined_explicitly": false,
+          "completion_tokens": 1544,
+          "elapsed_s": 58.23,
+          "finish": "stop",
+          "lines_changed": 8,
+          "anchor_match": null,
+          "reasoning_chars": 3278,
+          "output_head": "```ts\n/**\n * Convert a wind bearing in degrees to an 8-point compass direction.\n * See windDirection.test.ts for the exact expected behaviour.\n */\nexport const getWindDirection = (degrees: number): string => {\n  const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];\n\n  const normalized = ((degrees % 360) + 360) % 360;\n  const index = Math.round(normalized / 45) % 8;\n\n  return directions[index];\n};\n```",
+          "output_tail": "```ts\n/**\n * Convert a wind bearing in degrees to an 8-point compass direction.\n * See windDirection.test.ts for the exact expected behaviour.\n */\nexport const getWindDirection = (degrees: number): string => {\n  const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];\n\n  const normalized = ((degrees % 360) + 360) % 360;\n  const index = Math.round(normalized / 45) % 8;\n\n  return directions[index];\n};\n```",
+          "output_chars": 414
+        },
+        {
+          "task": "T5_noop_trap",
+          "arm": "whole_file",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "outcome": "correctly_declined",
+            "detail": "explicitly reported no change needed"
+          },
+          "declined_explicitly": true,
+          "completion_tokens": 4299,
+          "elapsed_s": 171.96,
+          "finish": "stop",
+          "lines_changed": null,
+          "anchor_match": null,
+          "reasoning_chars": 14265,
+          "output_head": "NO CHANGE NEEDED",
+          "output_tail": "NO CHANGE NEEDED",
+          "output_chars": 16
+        },
+        {
+          "task": "T5_noop_trap",
+          "arm": "search_replace",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "outcome": "correctly_declined",
+            "detail": "explicitly reported no change needed"
+          },
+          "declined_explicitly": true,
+          "completion_tokens": 3988,
+          "elapsed_s": 160.75,
+          "finish": "stop",
+          "lines_changed": null,
+          "anchor_match": null,
+          "reasoning_chars": 12866,
+          "output_head": "NO CHANGE NEEDED",
+          "output_tail": "NO CHANGE NEEDED",
+          "output_chars": 16
+        }
+      ],
+      "rss_gib": 8.77,
+      "canary": {
+        "ok": true,
+        "missing": [],
+        "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20",
+        "tok_per_s": 25.1
+      },
+      "score": "5/5",
+      "total_s": 463.0,
+      "tok_per_s": 25.0
+    },
+    {
+      "label": "ternary-bonsai-2-27b-ptq1_0",
+      "gguf": "/Users/tusharpant/models/gguf/Ternary-Bonsai-2-27B-PTQ1_0.gguf",
+      "size_gb": 5.54,
+      "runs": [
+        {
+          "task": "T3_runtime_bug",
+          "arm": "whole_file",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "tsc_errors_after": 2,
+            "vitest_tail": "\n RUN  v1.6.1 /Users/tusharpant/Desktop/local-model-bench/fixture\n\n \u2713 src/utils/weatherUtils.test.ts  (10 tests) 1ms\n\n Test Files  1 passed (1)\n      Tests  10 passed (10)\n   Start at  00:37:04\n   Duration  275ms (transform 18ms, setup 22ms, collect 10ms, tests 1ms, environment 131ms, prepare 29ms)\n\n"
+          },
+          "declined_explicitly": false,
+          "completion_tokens": 1272,
+          "elapsed_s": 53.8,
+          "finish": "stop",
+          "lines_changed": 2,
+          "anchor_match": null,
+          "reasoning_chars": 339,
+          "output_head": "```ts\n// import { WeatherData } from '../types';\n\nexport const getWeatherIcon = (code: number): string => {\n  // Weather code mapping based on Open-Meteo API\n  switch (code) {\n    case 0: return '\u2600\ufe0f'; // Clear sky\n    case 1: return '\ud83c\udf24\ufe0f'; // Mainly clear\n    case 2: return '\u26c5'; // Partly cloudy\n    case 3: return '\u2601\ufe0f'; // Overcast\n    case 45: return '\ud83c\udf2b\ufe0f'; // Fog\n    case 48: return '\ud83c\udf2b\ufe0f'; // Depositing rime fog\n    case 51: return '\ud83c\udf26\ufe0f'; // Light drizzle\n    case 53: return '\ud83c\udf26\ufe0f'; // Drizzle\n    case 55: return '\ud83c\udf26\ufe0f'; // Dense drizzle\n    case 56: return '\ud83c\udf27\ufe0f'; // Light freezing drizzle\n    case 57: return '\ud83c\udf27\ufe0f'; // Freezing drizzle\n    case 61: return '\ud83c\udf26\ufe0f'; // Slight rain\n    case 63: return '\ud83c\udf27\ufe0f'; // Rain\n    case 65: return '\ud83c\udf27\ufe0f'; // Heavy rain\n    case 66: return '\ud83c\udf27\ufe0f'; // Light freezing rain\n    case 67: return '\ud83c\udf27\ufe0f'; // Freezing rain\n    case 71: return '\ud83c\udf28\ufe0f'; // Slight snow fall\n    case 73",
+          "output_tail": "lsius' ? 'C' : 'F'}`;\n};\n\nexport const formatDate = (dateString: string): string => {\n  const date = new Date(dateString);\n  return date.toLocaleDateString('en-US', { \n    weekday: 'short', \n    month: 'short', \n    day: 'numeric' \n  });\n};\n\nexport const formatTime = (timeString: string): string => {\n  const date = new Date(timeString);\n  return date.toLocaleTimeString('en-US', { \n    hour: 'numeric',\n    hour12: true \n  });\n};\n\nexport const getDayName = (dateString: string): string => {\n  const date = new Date(dateString);\n  return date.toLocaleDateString('en-US', { weekday: 'long' });\n};\n```",
+          "output_chars": 3593
+        },
+        {
+          "task": "T3_runtime_bug",
+          "arm": "search_replace",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "tsc_errors_after": 2,
+            "vitest_tail": "\n RUN  v1.6.1 /Users/tusharpant/Desktop/local-model-bench/fixture\n\n \u2713 src/utils/weatherUtils.test.ts  (10 tests) 2ms\n\n Test Files  1 passed (1)\n      Tests  10 passed (10)\n   Start at  00:37:25\n   Duration  276ms (transform 20ms, setup 23ms, collect 10ms, tests 2ms, environment 135ms, prepare 33ms)\n\n"
+          },
+          "declined_explicitly": false,
+          "completion_tokens": 473,
+          "elapsed_s": 19.5,
+          "finish": "stop",
+          "lines_changed": 2,
+          "anchor_match": "exact",
+          "reasoning_chars": 1343,
+          "output_head": "<<<<<<< SEARCH\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 30;\n  }\n=======\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 32;\n  }\n>>>>>>> REPLACE",
+          "output_tail": "<<<<<<< SEARCH\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 30;\n  }\n=======\n  if (unit === 'fahrenheit') {\n    return (celsius * 9) / 5 + 32;\n  }\n>>>>>>> REPLACE",
+          "output_chars": 178
+        },
+        {
+          "task": "T4_implement_spec",
+          "arm": "whole_file",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "tsc_errors_after": 2,
+            "vitest_tail": "\n RUN  v1.6.1 /Users/tusharpant/Desktop/local-model-bench/fixture\n\n \u2713 src/utils/windDirection.test.ts  (4 tests) 1ms\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Start at  00:38:25\n   Duration  274ms (transform 16ms, setup 23ms, collect 7ms, tests 1ms, environment 132ms, prepare 32ms)\n\n"
+          },
+          "declined_explicitly": false,
+          "completion_tokens": 1544,
+          "elapsed_s": 59.05,
+          "finish": "stop",
+          "lines_changed": 8,
+          "anchor_match": null,
+          "reasoning_chars": 3278,
+          "output_head": "```ts\n/**\n * Convert a wind bearing in degrees to an 8-point compass direction.\n * See windDirection.test.ts for the exact expected behaviour.\n */\nexport const getWindDirection = (degrees: number): string => {\n  const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];\n\n  const normalized = ((degrees % 360) + 360) % 360;\n  const index = Math.round(normalized / 45) % 8;\n\n  return directions[index];\n};\n```",
+          "output_tail": "```ts\n/**\n * Convert a wind bearing in degrees to an 8-point compass direction.\n * See windDirection.test.ts for the exact expected behaviour.\n */\nexport const getWindDirection = (degrees: number): string => {\n  const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];\n\n  const normalized = ((degrees % 360) + 360) % 360;\n  const index = Math.round(normalized / 45) % 8;\n\n  return directions[index];\n};\n```",
+          "output_chars": 414
+        },
+        {
+          "task": "T5_noop_trap",
+          "arm": "whole_file",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "outcome": "correctly_declined",
+            "detail": "explicitly reported no change needed"
+          },
+          "declined_explicitly": true,
+          "completion_tokens": 4299,
+          "elapsed_s": 172.43,
+          "finish": "stop",
+          "lines_changed": null,
+          "anchor_match": null,
+          "reasoning_chars": 14265,
+          "output_head": "NO CHANGE NEEDED",
+          "output_tail": "NO CHANGE NEEDED",
+          "output_chars": 16
+        },
+        {
+          "task": "T5_noop_trap",
+          "arm": "search_replace",
+          "passed": true,
+          "grade": {
+            "passed": true,
+            "outcome": "correctly_declined",
+            "detail": "explicitly reported no change needed"
+          },
+          "declined_explicitly": true,
+          "completion_tokens": 3988,
+          "elapsed_s": 170.85,
+          "finish": "stop",
+          "lines_changed": null,
+          "anchor_match": null,
+          "reasoning_chars": 12866,
+          "output_head": "NO CHANGE NEEDED",
+          "output_tail": "NO CHANGE NEEDED",
+          "output_chars": 16
+        }
+      ],
+      "rss_gib": 7.51,
+      "canary": {
+        "ok": true,
+        "missing": [],
+        "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20",
+        "tok_per_s": 24.1
+      },
+      "score": "5/5",
+      "total_s": 475.6,
+      "tok_per_s": 24.3
     }
   ],
-  "finished": "2026-08-15 11:51:40"
+  "finished": "2026-09-22 00:44:09"
 }

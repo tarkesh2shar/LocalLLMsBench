@@ -10,6 +10,12 @@ directly against our MLX 4-bit result would change two variables at once
   Qwen3.6-27B GGUF Q4_0   vs  Bonsai-27B Q1_0         -> isolates QUANTIZATION
   Bonsai Q1_0             vs  Ternary-Bonsai Q2_0     -> compression scheme
 
+Ternary-Bonsai-2-27B repeats the same experiment on a newer base: Qwen3.8-27B
+(hybrid attention) compressed end-to-end to ternary g128 with a Hadamard
+rotation folded into the weights. Its same-base control is qwen3.8-27b-gguf-q4_0
+below, already measured, not rerun here. It also needs a different runtime --
+see LLAMA_SERVER_BIN in llama_server.py.
+
 Same five graded tasks throughout. Correctness is comparable across runtimes;
 raw timings are not strictly comparable, so treat those as indicative.
 
@@ -62,6 +68,19 @@ MODELS = [
     # loads only on their forked llama.cpp binaries; Q2_0_g64 is the
     # mainline-compatible layout. Q1_0 is merged upstream and works either way.
     ("ternary-bonsai-27b-q2_g64", GGUF / "Ternary-Bonsai-27B-Q2_g64.gguf", []),
+    # Ternary-Bonsai-2-27B (PrismML, 2026-09-17): Qwen3.8-27B (hybrid attention,
+    # base of qwen3.8-27b-gguf-q4_0 above) compressed to ternary g128 with a
+    # Hadamard rotation folded into the weights. Unlike Q2_g64 above, stock
+    # llama.cpp does not load this at all -- PQ2_0/PTQ1_0 are unknown quant
+    # types and there is no Hadamard activation runtime -- so this arm requires
+    # PrismML's fork (LLAMA_SERVER_BIN=~/llama.cpp-prismml/bin/llama-server).
+    # Their recommended flags are -ngl 99 -fa on -c 32768; -ngl is already the
+    # start_server() default (-1, offload all), -c 32768 is left at this
+    # file's 16384 default like every other arm here, so only -fa is added.
+    ("ternary-bonsai-2-27b-pq2_0", GGUF / "Ternary-Bonsai-2-27B-PQ2_0.gguf",
+     ["--temp", "0", "--top-k", "1", "-fa", "on"]),
+    ("ternary-bonsai-2-27b-ptq1_0", GGUF / "Ternary-Bonsai-2-27B-PTQ1_0.gguf",
+     ["--temp", "0", "--top-k", "1", "-fa", "on"]),
 ]
 
 CANARY_PROMPT = ("Count from 1 to 20. Output only the numbers separated by commas, "

@@ -377,6 +377,66 @@ https://github.com/tarkesh2shar/LocalLLMsBench
 
 ---
 
+## OPTION F — "A 27B model in 8.8 GB just matched the best score I have" (Bonsai 2, 2026-09-22)
+
+~1,900 characters. The hook is the memory number; the second half is the fine print
+nobody posts.
+
+```text
+A 27B model running in 8.8 GB of RAM just matched the best score my local coding
+benchmark has ever recorded.
+
+And it decodes faster than the full-size model with speculative decoding turned on.
+
+PrismML released Bonsai 2 27B this week: Qwen3.8-27B with every weight compressed to
+-1, 0 or +1. Ternary. 1.72 bits per weight. 7.2 GB on disk. I ran it on an M5 Pro with
+48 GB unified memory.
+
+Same five graded tasks I use for everything: two compiler errors, a runtime bug from a
+failing test, implement against a spec, and a trap where the file is clean and the
+error is one I made up.
+
+Bonsai 2: 5/5, and 4/4 on the compiler suite.
+Qwen3.8-27B at 4-bit, 16 GB, the current best: 5/5, and 4/4.
+
+Identical passes, task by task. Half the memory.
+
+Decode speed, 900-token fixed workload:
+• Qwen3.8 4-bit: 15 tok/s
+• Qwen3.8 4-bit with MTP speculative decoding: 22 tok/s
+• Bonsai 2, no speculation at all: 27.6 tok/s
+
+The 1.75-bit pack is 5.95 GB, sits in 7.5 GiB resident, and also scores 5/5.
+
+I benchmarked the first Bonsai in July and wrote that compression cost nothing. That
+was true for the wrong reason: it scored 3/5, but so did its base model at full
+precision. It could not lose points it had not earned. This time the base model is
+strong, and the compressed one keeps up.
+
+Now the fine print, because this is where the time went.
+
+1. Stock llama.cpp will not load it. "invalid ggml type 142." You need PrismML's fork.
+Their llama-cli in that build is an interactive chat REPL; run it without a terminal
+and it spins at 100% CPU forever. I lost 6 minutes to that before killing it.
+
+2. No speculative decoding. The ternary file carries no MTP head, so 27 tok/s is the
+ceiling. The base model already spent its MTP boost getting to 22.
+
+3. The agentic result is the asterisk. Hand it failing tests without file names and it
+reasoned for 59 minutes before giving up. The base model gave up in 77 seconds. Single
+turn correctness is free. Multi-turn budget discipline is not proven.
+
+I re-ran every speed number this morning on a quiet machine, expecting last night's to
+be depressed by other apps. They were not. Everything came back within 3%.
+
+One repo, one attempt per task, greedy, default reasoning effort. Harness, fixture, raw
+traces and the fork gotchas are all public.
+
+https://github.com/tarkesh2shar/LocalLLMsBench
+```
+
+---
+
 ## Posting notes
 
 **Formatting**
