@@ -1,0 +1,76 @@
+{
+  "model": "Qwen3.8-27B-Turbo-Brilliance-50X-RI-NEO-MAX-MTP-Q4_K_M",
+  "gguf": "/Users/tusharpant/models/gguf/Qwen3.8-27B-Turbo-Brilliance-50X-RI-NEO-MAX-MTP-Q4_K_M.gguf",
+  "size_gb": 17.23,
+  "started": "2026-10-22 11:47:06",
+  "decode_rates": [
+    {
+      "label": "MTP n-max=3 (native template)",
+      "effort": null,
+      "elapsed_s": 52.14,
+      "completion_tokens": 900,
+      "tok_per_s": 17.26,
+      "finish": "length",
+      "sha": "ad8e008e0a12c986"
+    },
+    {
+      "label": "MTP n-max=3 (thinking off)",
+      "effort": "off",
+      "elapsed_s": 38.31,
+      "completion_tokens": 900,
+      "tok_per_s": 23.49,
+      "finish": "length",
+      "sha": "931c08d4a6e3c51f"
+    },
+    {
+      "label": "MTP n-max=3 (effort=medium)",
+      "effort": "medium",
+      "elapsed_s": 42.35,
+      "completion_tokens": 900,
+      "tok_per_s": 21.25,
+      "finish": "length",
+      "sha": "8150c29b81a12ba5"
+    },
+    {
+      "label": "no MTP baseline",
+      "effort": null,
+      "elapsed_s": 63.21,
+      "completion_tokens": 900,
+      "tok_per_s": 14.24,
+      "finish": "length",
+      "sha": "ad8e008e0a12c986"
+    }
+  ],
+  "t12_scores": {
+    "native": {
+      "score": "4/4",
+      "total_tokens": 6275,
+      "total_s": 299.9
+    },
+    "off": {
+      "score": "4/4",
+      "total_tokens": 2685,
+      "total_s": 116.5
+    },
+    "low": {
+      "score": "4/4",
+      "total_tokens": 3600,
+      "total_s": 158.2
+    }
+  },
+  "extended_scores": {
+    "off": {
+      "score": "4/5",
+      "total_tokens": 3282,
+      "total_s": 143.2
+    },
+    "low": {
+      "score": "5/5",
+      "total_tokens": 7767,
+      "total_s": 349.9
+    }
+  },
+  "mtp_rss_gib": 20.93,
+  "toolcall_result_file": "/Users/tusharpant/Desktop/local-model-bench/results/results-toolcall-davidau-turbo-qwen3.8-27b-mtp.json",
+  "finished": "2026-10-22 12:15:35"
+}

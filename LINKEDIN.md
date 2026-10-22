@@ -437,6 +437,59 @@ https://github.com/tarkesh2shar/LocalLLMsBench
 
 ---
 
+## OPTION G — "290K downloads in a week. It ties the base model." (DavidAU Turbo, 2026-10-22)
+
+~1,800 characters. The hook is the download count against the identical token count.
+
+```text
+A Qwen3.8-27B fine-tune got 290,000 downloads in its first week. I ran it through my
+local coding benchmark.
+
+With thinking off, it produced the exact same number of tokens as the base model.
+2,685. To the token.
+
+The model is DavidAU's "Turbo Brilliance 50X Reasoning" Qwen3.8-27B, Q4_K_M with MTP
+speculative decoding. A YouTube review called it remarkably hands-off: every agentic
+task finished with no follow-up prompting.
+
+I ran it on an M5 Pro, 48 GB, through the same five graded tasks I use for every model:
+two compiler errors, a runtime bug, implement against a spec, and a trap where the file
+is clean and the error is one I made up.
+
+What I found:
+
+→ Correctness: identical to the base model and to the last fine-tune I tested. 4/4 on
+the compiler suite at every reasoning level. 5/5 on the extended suite at low effort.
+
+→ Thinking off: same output, same token counts. Whatever the fine-tune changed, it
+lives in the reasoning channel.
+
+→ Thinking on: 2x the tokens and 2x the time of the previous fine-tune, and decode fell
+from 23 to 17 tok/s.
+
+→ The trap: with thinking off it rewrote 64 lines of a file that had nothing wrong with
+it. Same failure as the last fine-tune.
+
+→ Multi-turn tool calling: fixed 2 of 3 failing tests by turn 5, then spent five turns
+in a row thinking about the third and never called a tool. Same point the last
+fine-tune stalled at.
+
+That last one is partly my harness: it caps each turn at 1,200 tokens. The video ran
+unbounded on an RTX 5090 at max reasoning. Different budget, different result.
+
+My takeaway: a fine-tune's name and download count tell you about marketing. A fixed
+task set with a trap in it tells you whether anything changed. Here, it did not.
+
+Best config on my machine is still the plain base model with thinking off: 5/5 in 97
+seconds.
+
+One repo, one attempt per task, greedy. Harness and raw traces are public.
+
+https://github.com/tarkesh2shar/LocalLLMsBench
+```
+
+---
+
 ## Posting notes
 
 **Formatting**

@@ -1308,6 +1308,69 @@ is a handicapped, not a ceiling, measurement applies here too and was not re-tes
 at reduced effort); and the PQ2_0/PTQ1_0 token-count identity above is one fixture's
 worth of evidence, not a general claim about the two packs.
 
+## 22. DavidAU Qwen3.8-27B Turbo Brilliance 50X: A Popular Fine-Tune That Ties the Base Model
+
+A [Luke's Dev Lab video](https://www.youtube.com/watch?v=fDIYpjRpLTo) (2026-10-21) tested
+`DavidAU/Qwen3.8-27B-Turbo-Brilliance-50X-Reasoning-Instruct-NEO-MAX-MTP-GGUF` -- ~290K
+downloads in its first week -- and praised it above all for being *hands-off*: every
+agentic task (Kanban, sand physics, dungeon crawler, Blender and Godot over MCP) finished
+with no follow-up prompting, at `xhigh` reasoning on an RTX 5090. Its own scores there:
+82/100 Python, 40/48 reasoning, 14/15 needle-in-haystack at 256K.
+
+None of those overlap with this harness, so it was run through the same arms as Dirk (§19):
+`NEO-MAX-MTP-Q4_K_M` (18.5 GB, the quant in the video), llama.cpp brew build with
+`--spec-type draft-mtp --spec-draft-n-max 3 --temp 0 --top-k 1 --jinja`.
+Runner: `run_davidau_benchmarks.py`.
+
+### Results
+
+| | DavidAU Turbo | Dirk (§19) | Stock Qwen3.8 (§16-17) |
+|---|---|---|---|
+| Decode, MTP, thinking off | 23.49 tok/s | 23.90 | 22.78 |
+| Decode, MTP, native template | **17.26 tok/s** | 23.11 | -- |
+| Decode, MTP, effort=medium | 21.25 tok/s | 22.38 | -- |
+| Decode, no MTP | 14.24 tok/s | 13.96 | 15.15 |
+| Resident RAM, MTP | 20.93 GiB | 20.32 | 18.90 |
+| T1/T2, native template | 4/4, **299.9s**, 6,275 tok | 4/4, 156.8s, 3,482 tok | 4/4, 543.5s (xhigh) |
+| T1/T2, thinking off | 4/4, 116.5s, 2,685 tok | 4/4, 124.6s, 2,685 tok | 4/4, 87.8s, 2,690 tok |
+| T1/T2, effort=low | 4/4, 158.2s, 3,600 tok | 4/4, 216.1s, 5,117 tok | 4/4, 122.1s, 3,472 tok |
+| T3/T4/T5, thinking off | 4/5, 143.2s (T5 search/replace failed) | 4/5, 82.9s (same) | **5/5, 96.7s** |
+| T3/T4/T5, effort=low | 5/5, 349.9s, 7,767 tok | 5/5 | -- |
+| Tool calling (`control_real`) | aborted, 25/1, 11 turns, 395s | aborted, 25/1, 18 turns, 566s | -- |
+
+### What it shows
+
+**With thinking off, the fine-tune is the base model.** T1/T2 completion tokens were
+1787 / 66 / 804 / 28 -- the first, third and fourth are byte-for-byte the counts stock
+Qwen3.8 and Dirk produce on the same greedy path, and the 2,685 total equals Dirk's
+exactly. Whatever the fine-tune changed, it changed in the reasoning channel.
+
+**With thinking on, it reasons more, not less.** The native template spent 1.8x Dirk's
+tokens and 1.9x its wall clock on T1/T2, and decoded at 17 tok/s against 23 -- plausibly because
+its reasoning text accepts MTP drafts less often (not measured). The video's "doesn't overthink" claim is
+relative to stock `xhigh`, not to a terse template.
+
+**The T5 trap behaves exactly as it does on Dirk.** Thinking off: the search/replace arm
+rewrote 64 lines of a clean file. Effort low: both arms declined, at ~2,400 tokens each.
+
+**Tool calling stalled at the same point as Dirk.** Read three files, fixed
+`weatherUtils.ts` on turn 4, ran tests on turn 5 (23/3 -> 25/1), read `App.tsx` on turn 6
+-- then five consecutive turns hit the 1,200-token per-turn cap mid-reasoning about the
+remaining test, never emitting a tool call, and the harness aborted. That cap is the
+harness default and is known to be tight for Qwen3.8 at default effort, so this measures
+*budget discipline*, not capability -- but it is the opposite of the hands-off behaviour
+the video reports, and the video ran unbounded on a 5090.
+
+### Verdict
+
+No reason to switch. On this harness it ties stock Qwen3.8 and Dirk on correctness and
+is the slowest of the three at its default setting. Stock Qwen3.8 with thinking off
+remains the best Qwen3.8 configuration measured here (5/5 in 96.7s).
+
+**Scope:** one attempt per task, greedy, one fixture. The multi-turn arm was not re-run
+with a larger `--max-tokens`; whether the stall resolves at 3,000 tokens per turn is
+untested.
+
 ## Limitations
 
 **Five tasks, one repository, one attempt each.** §1–§12 are single-turn with no tool

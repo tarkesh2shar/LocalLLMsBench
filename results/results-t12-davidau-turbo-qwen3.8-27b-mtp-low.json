@@ -1,0 +1,101 @@
+{
+  "model": "davidau-turbo-qwen3.8-27b-mtp-effort-low",
+  "started": "2026-10-22 11:56:36",
+  "note": "T1/T2 only, run against an external server",
+  "baseline_errors": [
+    "src/App.tsx(149,16): error TS6133: 'error' is declared but its value is never read.",
+    "src/components/SearchBar.tsx(30,20): error TS2503: Cannot find namespace 'NodeJS'."
+  ],
+  "runs": [
+    {
+      "task": "T1_shadowed_identifier",
+      "arm": "whole_file",
+      "passed": true,
+      "grade": {
+        "passed": true,
+        "target_error_gone": true,
+        "new_errors_introduced": []
+      },
+      "completion_tokens": 2038,
+      "elapsed_s": 86.75,
+      "finish": "stop",
+      "lines_changed": 2,
+      "reasoning_chars": 922,
+      "message_keys": [
+        "role",
+        "content",
+        "reasoning_content"
+      ],
+      "output_preview": "```tsx\nimport React, { useState, useEffect } from 'react';\nimport SearchBar from './components/SearchBar';\nimport WeatherCard from './components/WeatherCard';\nimport ForecastCard from './components/ForecastCard';\nimport HourlyChart from './components/HourlyChart';\nimport SavedLocations from './components/SavedLocations';\nimport ThemeToggle from './components/ThemeToggle';\nimport TemperatureToggle from './components/TemperatureToggle';\nimport { WeatherData, GeocodingResult, SavedLocation } from './types';\nimport { WeatherService } from './services/weatherService';\n\nconst App: React.FC = () => {",
+      "reasoning_preview": "The error is on line 149, column 16: `'error' is declared but its value is never read.`\n\nLooking at the code, I need to find line 149. Let me count through the file...\n\nThe issue is in the `handleLoadSavedLocation` function where there's a `.catch(error => {` - the `error` parameter is declared but never used inside the catch block.\n\nThe fix is to either:\n1. Remove the parameter name: `.catch(() => {`\n2. Prefix with underscore: `.catch(_error => {`\n\nOption 1 is the cleanest and most minimal fix. Let me verify this is indeed line 149.\n\nLooking at the `.catch` in `handleLoadSavedLocation`:\n```\n.catch(error => {\n  setError('Failed to fetch weather data. Please try again.');\n  setLoading(false);\n});\n```\n\nThe `error` variable is never used in the callback body. The fix is to change `error` to `_error` or just remove it entirely with `()`.\n\nI'll use `() =>` since it's the simplest fix that doesn't change behavior.\n"
+    },
+    {
+      "task": "T1_shadowed_identifier",
+      "arm": "search_replace",
+      "passed": true,
+      "grade": {
+        "passed": true,
+        "target_error_gone": true,
+        "new_errors_introduced": []
+      },
+      "completion_tokens": 462,
+      "elapsed_s": 23.64,
+      "finish": "stop",
+      "lines_changed": 2,
+      "reasoning_chars": 1531,
+      "message_keys": [
+        "role",
+        "content",
+        "reasoning_content"
+      ],
+      "output_preview": "<<<<<<< SEARCH\n        .catch(error => {\n          setError('Failed to fetch weather data. Please try again.');\n          setLoading(false);\n        });\n=======\n        .catch(() => {\n          setError('Failed to fetch weather data. Please try again.');\n          setLoading(false);\n        });\n>>>>>>> REPLACE",
+      "reasoning_preview": "The error is on line 149, column 16: `'error' is declared but its value is never read.`\n\nLooking at the code, I need to find line 149. Let me count the lines...\n\nActually, let me look at the `handleLoadSavedLocation` function. There's a `.catch(error => {` where `error` is declared but never used.\n\nLet me look more carefully:\n\n```tsx\n    setTimeout(() => {\n      WeatherService.getWeatherData(location.latitude, location.longitude)\n        .then(data => {\n          setWeatherData(data);\n          setLoading(false);\n        })\n        .catch(error => {\n          setError('Failed to fetch weather data. Please try again.');\n          setLoading(false);\n        });\n    }, 500);\n```\n\nThe `error` parameter in `.catch(error => {` is declared but never read. The fix is to either remove the parameter or prefix it with an underscore.\n\nThe simplest fix that doesn't change behavior is to remove the parameter name or use `_error`. Let me use `_error` to be safe, or just remove it entirely since `.catch(() => {` is valid.\n\nActually, the cleanest fix is to just remove the unused parameter:\n\n`.catch(error => {` \u2192 `.catch(() => {`\n\nLet me verify this is line 149. Let me count lines in the file...\n\nLine 1: import React...\nLine 2: import SearchBar...\n...\n\nLet me count more carefully. The `.catch(error => {` in the `handleLoadSavedLocation` function - that's the one where `error` is never used (it just calls `setError` with a static string and `setLoading(false)`).\n\nThe fix is to change `.catch(er"
+    },
+    {
+      "task": "T2_missing_namespace",
+      "arm": "whole_file",
+      "passed": true,
+      "grade": {
+        "passed": true,
+        "target_error_gone": true,
+        "new_errors_introduced": []
+      },
+      "completion_tokens": 909,
+      "elapsed_s": 38.06,
+      "finish": "stop",
+      "lines_changed": 2,
+      "reasoning_chars": 405,
+      "message_keys": [
+        "role",
+        "content",
+        "reasoning_content"
+      ],
+      "output_preview": "```tsx\nimport React, { useState, useEffect, useRef } from 'react';\nimport { GeocodingResult } from '../types';\nimport { WeatherService } from '../services/weatherService';\n\ninterface SearchBarProps {\n  onCitySelect: (city: GeocodingResult) => void;\n}\n\nconst SearchBar: React.FC<SearchBarProps> = ({ onCitySelect }) => {\n  const [query, setQuery] = useState('');\n  const [results, setResults] = useState<GeocodingResult[]>([]);\n  const [isLoading, setIsLoading] = useState(false);\n  const [showResults, setShowResults] = useState(false);\n  const searchRef = useRef<HTMLDivElement>(null);\n\n  useEffect(",
+      "reasoning_preview": "The error is `TS2503: Cannot find namespace 'NodeJS'` on line 30, which is:\n\n```ts\nlet timeoutId: NodeJS.Timeout;\n```\n\nThe fix is to use `ReturnType<typeof setTimeout>` instead of `NodeJS.Timeout`, which is the standard way to type timeout IDs in a way that works across both Node.js and browser environments without needing the `@types/node` package.\n\nThis is a minimal fix that doesn't change behavior.\n"
+    },
+    {
+      "task": "T2_missing_namespace",
+      "arm": "search_replace",
+      "passed": true,
+      "grade": {
+        "passed": true,
+        "target_error_gone": true,
+        "new_errors_introduced": []
+      },
+      "completion_tokens": 191,
+      "elapsed_s": 9.78,
+      "finish": "stop",
+      "lines_changed": 2,
+      "reasoning_chars": 649,
+      "message_keys": [
+        "role",
+        "content",
+        "reasoning_content"
+      ],
+      "output_preview": "<<<<<<< SEARCH\n    let timeoutId: NodeJS.Timeout;\n=======\n    let timeoutId: ReturnType<typeof setTimeout>;\n>>>>>>> REPLACE",
+      "reasoning_preview": "The error is on line 30, column 20: `Cannot find namespace 'NodeJS'`. This is because `NodeJS.Timeout` is being used but the `NodeJS` namespace isn't available (likely because `@types/node` isn't installed or not included in the tsconfig).\n\nThe fix is to change `NodeJS.Timeout` to `ReturnType<typeof setTimeout>` which is the standard way to type a timeout in a browser-compatible way without needing the NodeJS namespace.\n\nLet me look at line 30:\n```\n    let timeoutId: NodeJS.Timeout;\n```\n\nI'll replace it with:\n```\n    let timeoutId: ReturnType<typeof setTimeout>;\n```\n\nThis is the minimal fix that resolves the error without changing behavior.\n"
+    }
+  ],
+  "score": "4/4",
+  "finished": "2026-10-22 11:59:18"
+}
