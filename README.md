@@ -23,6 +23,14 @@ MTP sped up Qwen4 by 58% on the 900-token generation probe. In the single
 MTP tool-repair run, the temperature-toggle test still failed.
 [Full results and settings](BENCHMARK-NOTES.md#23-qwen4-35b-a3b-on-metal)
 
+## Latest code generation
+
+**Daybreak** is a weather app built in OpenCode with local Qwen4-35B-A3B, MTP
+enabled, and a 65,536-token context. The screenshot shows the running production
+preview with Bengaluru's current conditions, hourly forecast, and seven-day forecast.
+
+![Daybreak weather app showing Bengaluru's current weather and forecasts](assets/daybreak-qwen4.jpg)
+
 ## What the harness measures
 
 - **Compiler repairs.** Two TypeScript errors, each tested with a whole-file reply
