@@ -7,6 +7,9 @@ across two runtimes (MLX and llama.cpp), six quantizations from 8-bit down to 1-
 with and without speculative decoding, and — most recently — through native tool
 calling rather than a text protocol.
 
+The [Qwen4 follow-up](#23-qwen4-35b-a3b-on-metal) measures MTP on the same Mac and
+includes a fresh DavidAU Qwen3.8 baseline.
+
 **The single most useful result was that I got it wrong.**
 
 I ran two tasks, published a recommendation, and said one model should be retired as a
@@ -1042,7 +1045,7 @@ Fixed 900-token greedy completion on LRU Cache implementation (`bench_decode_rat
 
 **Two major discoveries:**
 1. **The MoE Speed Jump:** Nail reaches **65.08 tok/s** on Apple Silicon — **4.6x faster** than unassisted dense 27B models (13.96 tok/s) and nearly 3x faster than dense 27B with MTP (23.11 tok/s).
-2. **The Speculative Inversion:** On dense models, MTP speculation provides a +65% speedup because single-token forward passes are expensive. On a sparse MoE model with only 3.39B active parameters, base decode is so fast (65 tok/s) that MTP verification overhead actually *slows generation down* to 55 tok/s! **Do not run MTP speculation on lightweight MoEs.**
+2. **MTP slowed Nail down in this run.** The native-template probe fell from 65.08 to 55.10 tok/s with MTP. Qwen4 showed the opposite result on the same probe (§23), so measure MTP on each model and runtime combination.
 
 ### 2. Task Performance: Real Bugs vs. Traps
 
@@ -1370,6 +1373,37 @@ remains the best Qwen3.8 configuration measured here (5/5 in 96.7s).
 **Scope:** one attempt per task, greedy, one fixture. The multi-turn arm was not re-run
 with a larger `--max-tokens`; whether the stall resolves at 3,000 tokens per turn is
 untested.
+
+## 23. Qwen4-35B-A3B on Metal
+
+On an M5 Pro with 48 GiB of unified memory, [Qwen4-35B-A3B Q4_K_M](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF)
+reached **57.89 tok/s** with MTP disabled and **91.57 tok/s** with MTP enabled. The
+same 900-token probe took 15.55 s and 9.83 s, respectively. The DavidAU baseline
+below was rerun on the same llama.cpp build for this comparison.
+
+| Configuration | Warm 900-token probe | Coding trials | Native tool repair |
+|---|---:|---:|---:|
+| DavidAU Qwen3.8-27B Q4_K_M, MTP off | 14.80 tok/s | 8/9 in 432.47 s | 26/26 tests in 90.8 s |
+| Qwen4-35B-A3B Q4_K_M, MTP off | 57.89 tok/s | 9/9 in 102.66 s | 26/26 tests in 26.1 s |
+| Qwen4-35B-A3B Q4_K_M, MTP on | 91.57 tok/s | 9/9 in 53.95 s | 25/26 tests in 18.7 s |
+
+Both Qwen4 configurations passed the two compiler repairs and all five extended
+trials, including both no-op trials. MTP changed the speed probe's output hash.
+In the native tool repair, the fixture started at 23/26 passing tests. The MTP
+run fixed two of the three failures and reported that it could not fix the
+remaining temperature-toggle test. Each configuration ran that tool case once.
+
+### Reproduction settings
+
+- Runtime was llama.cpp build `b12977` (`1579b0254`) with Metal, a single slot,
+  a 16,384-token context, and `--temp 0 --top-k 1 --jinja`.
+- The Q4_K_M model shards total 32.9 GB. The MTP run used the separate 1.09 GB
+  `mtp-Qwen4-35B-A3B-Q4_0.gguf` with `--spec-type draft-mtp`,
+  `--spec-draft-model`, and `--spec-draft-n-max 3`.
+- [The decode probe](harness/bench_decode_rate.py) used each model's native
+  reasoning setting. [The coding trials](harness/bench_effort.py) used
+  `--effort off`. [The tool harness](harness/bench_toolcall.py) ran
+  `control_real` with thinking disabled and a 1,200-token cap per turn.
 
 ## Limitations
 
